@@ -133,15 +133,22 @@ DEFAULT_SCHEDULE_TEMPLATE = """<!doctype html>
   tbody td { padding: 14px 16px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
   tbody tr:last-child td { border-bottom: none; }
   
-  code { 
+  code {
     background: var(--gray-100); padding: 3px 8px; border-radius: 4px;
     font-family: 'SF Mono', Monaco, monospace; font-size: 13px;
     color: var(--text-main); display: inline-block;
   }
-  
+
   .c-project { width: 18%; font-weight: 500; color: var(--text-main); }
   .c-workflow { width: 25%; }
   .c-schedule { width: 57%; }
+  .human-schedule {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-style: italic;
+  }
   .badge { 
     background: var(--accent); color: white; border-radius: 999px;
     padding: 4px 12px; font-size: 12px; font-weight: 500;
@@ -207,7 +214,10 @@ DEFAULT_SCHEDULE_TEMPLATE = """<!doctype html>
       <tr data-project="{{ it.project }}">
         <td class="c-project">{{ it.project }}</td>
         <td class="c-workflow"><a href="{{ it.svg }}">{{ it.workflow }}</a></td>
-        <td class="c-schedule"><code>{{ it.schedule }}{% if it.timezone %} ({{ it.timezone }}){% endif %}</code></td>
+        <td class="c-schedule">
+          <code>{{ it.schedule }}{% if it.timezone %} ({{ it.timezone }}){% endif %}</code>
+          {% if it.human_schedule %}<div class="human-schedule">{{ it.human_schedule }}</div>{% endif %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>
@@ -428,6 +438,13 @@ DEFAULT_INDEX_TEMPLATE = """<!doctype html>
       padding: 4px 10px; border-radius: 4px; font-size: 12px;
       font-weight: 500; margin-top: 8px;
     }
+    .human-schedule {
+      display: block;
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-style: italic;
+    }
     .badge-row {
       display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
     }
@@ -517,7 +534,8 @@ DEFAULT_INDEX_TEMPLATE = """<!doctype html>
         <h3>{{ wf.name }}</h3>
         <p><code>{{ wf.file }}</code></p>
         {% if wf.schedule %}
-        <p>Schedule: <code>{{ wf.schedule }}</code></p>
+        <p>Schedule: <code>{{ wf.schedule }}</code>
+        {% if wf.human_schedule %}<span class="human-schedule">{{ wf.human_schedule }}</span>{% endif %}</p>
         <span class="schedule-badge">Scheduled</span>
         {% endif %}
         {% if wf.summary %}
@@ -1336,6 +1354,14 @@ DEFAULT_INTERACTIVE_TEMPLATE = """<!doctype html>
     scene.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       if (e.target.closest('.node') || e.target.closest('a')) return;
+
+      // Clear focus when clicking outside nodes (unless in tour mode)
+      if (focusActive && !tourActive) {
+        clearFocus();
+        closeSidebar();
+        updateHash(null, false);
+      }
+
       isPanning = true;
       panStartX = e.clientX - panX;
       panStartY = e.clientY - panY;
@@ -1599,7 +1625,8 @@ DEFAULT_INTERACTIVE_TEMPLATE = """<!doctype html>
         edges.forEach(e => e.classList.remove('dimmed', 'upstream', 'downstream'));
       });
       
-      node.addEventListener('click', () => {
+      node.addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent bubbling to scene mousedown handler
         focusNode(nodeId, { openSidebar: true, setHash: true, center: false });
       });
     });

@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 
+from cron_descriptor import get_description
+
 from .config import Config
 from .logger import setup_logging, get_logger
 from .parser import load_dig_docs, find_workflow_name, schedule_info, is_task_key, task_operator
@@ -16,6 +18,21 @@ from .exceptions import DigdagGraphError
 from . import __version__
 
 logger = get_logger(__name__)
+
+
+def _cron_to_human(cron_expr: str) -> str:
+    """Convert cron expression to human-readable format using cron-descriptor library.
+
+    Args:
+        cron_expr: Cron expression (minute hour day month dayOfWeek)
+
+    Returns:
+        Human-readable description
+    """
+    try:
+        return get_description(cron_expr)
+    except Exception:
+        return "Custom schedule"
 
 
 def _summarize_workflow(
@@ -651,7 +668,7 @@ def main(argv=None):
                     'name': wf_name,
                     'file': rel_path,
                     'schedule': cron,
-                    'timezone': tz,
+                    'human_schedule': _cron_to_human(cron) if cron else None,
                     'timezone': tz,
                     'graph': html_filename,  # Link to interactive HTML
                     'project': project_name,  # Add project name for filtering
@@ -663,8 +680,7 @@ def main(argv=None):
                     schedules.append({
                         'workflow': wf_name,
                         'schedule': cron,
-                        'timezone': tz or '',
-                        'path': rel_path,
+                        'human_schedule': _cron_to_human(cron),
                         'timezone': tz or '',
                         'path': rel_path,
                         'svg': html_filename,  # Link to interactive HTML
